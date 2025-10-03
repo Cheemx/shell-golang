@@ -9,36 +9,58 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
 	"github.com/peterh/liner"
 )
 
 func main() {
 	commands := map[string]func(args []string){
-		"exit":   exitCommand,
-		"ping":   pingCommand,
-		"pwd":    pwdCommand,
-		"ls":     lsCommand,
-		"cd":     cdCommand,
-		"echo":   echoCommand,
-		"mkdir":  mkdirCommand,
-		"touch":  touchCommand,
-		"rm":     rmCommand,
-		"cat":    catCommand,
-		"clear":  clearCommand,
-		"date":   dateCommand,
-		"curl":   curlGetCommand,
-		"ip":     ipCommand,
-		"vim":    vimCommand,
-		"theme":  themeCommand,
+		"exit":  exitCommand,
+		"ping":  pingCommand,
+		"pwd":   pwdCommand,
+		"ls":    lsCommand,
+		"cd":    cdCommand,
+		"echo":  echoCommand,
+		"mkdir": mkdirCommand,
+		"touch": touchCommand,
+		"rm":    rmCommand,
+		"cat":   catCommand,
+		"clear": clearCommand,
+		"date":  dateCommand,
+		"curl":  curlGetCommand,
+		"ip":    ipCommand,
+		"vim":   vimCommand,
+		"theme": themeCommand,
 	}
 
 	line := liner.NewLiner()
-	defer line.Close();
+	defer line.Close()
 	lineAutoComplete(line)
+
+	historyFile := ".shell_history"
+
+	if f, err := os.Open(historyFile); err == nil {
+		line.ReadHistory(f)
+		f.Close()
+	}
+
+	defer func() {
+		if f, err := os.Create(historyFile); err == nil {
+			line.WriteHistory(f)
+			f.Close()
+		}
+	}()
+
 	for {
-		if input, err := line.Prompt("> "); err	== nil {
-		
+		if input, err := line.Prompt("> "); err == nil {
+
 			input = strings.TrimSpace(input)
+			if input == "" {
+				continue
+			}
+
+			line.AppendHistory(input)
+
 			parts := strings.Fields(input)
 			cmd := parts[0]
 			args := parts[1:]
@@ -106,7 +128,6 @@ func lineAutoComplete(line *liner.State) {
 }
 
 // --- Command Handlers ---
-
 
 func vimCommand(args []string) {
 	if len(args) == 0 {
@@ -279,3 +300,76 @@ func lsCommand(args []string) {
 		printInfo(file.Name())
 	}
 }
+
+// If In Future you switch to manual history management this'll come handy!
+
+// // Arrow Handler for shell history
+// func historyCommand(history *[]string, historyIdx *int, currInput *[]rune) {
+// 	char, err := readCharToByte()
+// 	if err != nil {
+// 		printError("Failed to read Input!")
+// 		return
+// 	}
+
+// 	if char == 27 {
+// 		char2, _ := readCharToByte()
+// 		char3, _ := readCharToByte()
+
+// 		if char2 == '[' {
+// 			switch char3 {
+// 			case 'A': // Up Arrow
+// 				// Go backwards
+// 				if *historyIdx > 0 {
+// 					*historyIdx--
+// 					*currInput = []rune((*history)[*historyIdx])
+// 				}
+// 			case 'B':
+// 				if *historyIdx < len(*history)-1 {
+// 					*historyIdx++
+// 					*currInput = []rune((*history)[*historyIdx])
+// 				} else if *historyIdx == len(*history)-1 {
+// 					*historyIdx++
+// 					*currInput = []rune{}
+// 				}
+// 			}
+// 		}
+// 	} else if char == 13 {
+// 		cmd := string(*currInput)
+// 		if cmd != "" {
+// 			*history = append(*history, cmd)
+// 			*historyIdx = len(*history)
+// 		}
+// 		*currInput = []rune{}
+// 	} else if char == 127 || char == 8 { // Backspace or Delete
+// 		if len(*currInput) > 0 {
+// 			*currInput = (*currInput)[:len(*currInput)-1]
+// 		}
+// 	} else {
+// 		*currInput = append(*currInput, rune(char))
+// 	}
+// }
+
+// // Helper functions for Shell History
+// // setRawMode sets
+// func setRawMode() func() {
+// 	// Save Current state for re-stating!
+// 	oldState, err := exec.Command("stty", "-g").Output()
+// 	if err != nil {
+// 		panic("Failed to store previous terminal state")
+// 	}
+
+// 	_, err = exec.Command("stty", []string{"-raw", "echo"}...).Output()
+// 	if err != nil {
+// 		panic("Failed to set terminal to raw mode")
+// 	}
+
+// 	return func() {
+// 		exec.Command("stty", string(oldState)).Run()
+// 	}
+// }
+
+// func readCharToByte() (byte, error) {
+// 	buf := make([]byte, 1)
+// 	_, err := os.Stdin.Read(buf)
+// 	return buf[0], err
+// }
